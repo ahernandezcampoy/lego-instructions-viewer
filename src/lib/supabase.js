@@ -11,7 +11,7 @@ if (!supabaseUrl || !supabaseAnonKey) {
 
 export const supabase = createClient(supabaseUrl ?? '', supabaseAnonKey ?? '', {
   db: {
-    schema: 'lego'
+    schema: 'lego-viewer',
   },
   auth: {
     persistSession: true,
