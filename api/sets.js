@@ -9,6 +9,9 @@ function getAdminSupabase() {
   }
 
   return createClient(url, serviceRoleKey, {
+    db: {
+      schema: 'lego-viewer'
+    },
     auth: { persistSession: false },
   })
 }
