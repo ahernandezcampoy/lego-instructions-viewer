@@ -1,5 +1,5 @@
 -- 1. Tabla principal de sets LEGO
-create table lego.lego_sets (
+create table "lego-viewer".lego_sets (
   id uuid primary key default gen_random_uuid(),
   set_number text not null,
   name text not null,
@@ -18,8 +18,8 @@ create table lego.lego_sets (
 );
 
 -- 2. Índice para filtrar rápido entre pendientes (/), archivados (/montados) y orden de creación
-create index lego.idx_lego_sets_status
-  on lego.lego_sets (is_built, created_at desc);
+create index idx_lego_sets_status
+  on "lego-viewer".lego_sets (is_built, created_at desc);
 
 -- 3. Trigger para actualizar updated_at automáticamente en cada modificación
 create or replace function lego.set_updated_at()
@@ -30,13 +30,13 @@ begin
 end;
 $$ language plpgsql;
 
-create trigger lego.trg_lego_sets_updated_at
-  before update on lego.lego_sets
+create trigger trg_lego_sets_updated_at
+  before update on "lego-viewer".lego_sets
   for each row execute function lego.set_updated_at();
 
 -- 4. Seguridad RLS: lectura pública para el cliente; escrituras bloqueadas al exterior
-alter table lego.lego_sets enable row level security;
+alter table "lego-viewer".lego_sets enable row level security;
 
 create policy "Lectura publica de sets"
-  on lego.lego_sets for select
+  on "lego-viewer".lego_sets for select
   using (true);
