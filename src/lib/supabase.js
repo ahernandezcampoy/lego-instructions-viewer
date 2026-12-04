@@ -10,6 +10,9 @@ if (!supabaseUrl || !supabaseAnonKey) {
 }
 
 export const supabase = createClient(supabaseUrl ?? '', supabaseAnonKey ?? '', {
+  db: {
+    schema: 'lego'
+  },
   auth: {
     persistSession: true,
     autoRefreshToken: true,
