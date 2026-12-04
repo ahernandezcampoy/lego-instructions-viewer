@@ -9,6 +9,7 @@ import {
   Plus,
   Check,
   Loader2,
+  BookOpen,
 } from 'lucide-vue-next'
 import { useLegoSets } from '@/composables/useLegoSets'
 
@@ -27,6 +28,14 @@ const selectedIndex = ref(0)
 const pageInput = ref(1)
 const activePage = ref(1)
 const saveStatus = ref('') // '', 'saving', 'saved-cloud', 'saved-local'
+
+const isMobileDevice = computed(() => {
+  if (typeof window === 'undefined') return false
+  return (
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    window.matchMedia('(pointer: coarse)').matches
+  )
+})
 
 const manuals = computed(() => (Array.isArray(props.set?.manuals) ? props.set.manuals : []))
 const activeManual = computed(() => manuals.value[selectedIndex.value] || null)
@@ -132,12 +141,12 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
       class="fixed inset-0 z-50 flex flex-col bg-slate-950 text-white"
     >
       <!-- Barra superior del visor -->
-      <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-900 px-4 py-2.5">
+      <header class="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-800 bg-slate-900 px-3.5 py-2.5 sm:px-4">
         <div class="flex items-center gap-2.5 min-w-0">
           <span class="shrink-0 rounded-lg bg-lego-yellow px-2.5 py-1 font-mono text-xs font-extrabold text-slate-950">
             #{{ set.set_number }}
           </span>
-          <h2 class="truncate text-sm font-bold text-white max-w-44 sm:max-w-72">
+          <h2 class="truncate text-sm font-bold text-white max-w-40 sm:max-w-72">
             {{ set.name }}
           </h2>
         </div>
@@ -148,9 +157,9 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
             class="flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 p-1"
             @submit.prevent="handlePageSubmit"
           >
-            <span class="hidden sm:inline-flex items-center gap-1 pl-2 pr-1 text-xs font-medium text-slate-300">
+            <span class="inline-flex items-center gap-1 pl-1.5 pr-0.5 text-xs font-medium text-slate-300">
               <Bookmark class="h-3.5 w-3.5 text-lego-yellow" />
-              Pág.
+              <span class="hidden sm:inline">Pág.</span>
             </span>
 
             <button
@@ -168,7 +177,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
               type="number"
               min="1"
               aria-label="Número de página"
-              class="w-14 rounded-lg border border-slate-600 bg-slate-900 px-2 py-1 text-center font-mono text-xs font-bold text-white focus:border-lego-blue focus:outline-none"
+              class="w-13 rounded-lg border border-slate-600 bg-slate-900 px-1.5 py-1 text-center font-mono text-xs font-bold text-white focus:border-lego-blue focus:outline-none"
               @blur="handlePageSubmit"
             />
 
@@ -191,32 +200,32 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 
           <span
             v-if="saveStatus === 'saving'"
-            class="hidden md:inline-flex items-center gap-1 text-xs text-slate-400"
+            class="inline-flex items-center gap-1 text-xs text-slate-400"
           >
             <Loader2 class="h-3.5 w-3.5 animate-spin" />
-            Guardando...
+            <span class="hidden md:inline">Guardando...</span>
           </span>
           <span
             v-else-if="saveStatus === 'saved-cloud'"
-            class="hidden md:inline-flex items-center gap-1 text-xs font-medium text-emerald-400"
+            class="inline-flex items-center gap-1 text-xs font-medium text-emerald-400"
           >
             <Check class="h-3.5 w-3.5" />
-            Guardado
+            <span class="hidden md:inline">Guardado</span>
           </span>
           <span
             v-else-if="saveStatus === 'saved-local'"
-            class="hidden md:inline-flex items-center gap-1 text-xs font-medium text-amber-300"
+            class="inline-flex items-center gap-1 text-xs font-medium text-amber-300"
             title="Guardado en este navegador. Desbloquea el candado para sincronizar en la nube."
           >
             <Check class="h-3.5 w-3.5" />
-            Local
+            <span class="hidden md:inline">Local</span>
           </span>
         </div>
 
         <!-- Abrir externo + Cerrar -->
         <div class="flex items-center gap-2">
           <a
-            v-if="externalPdfUrl"
+            v-if="externalPdfUrl && !isMobileDevice"
             :href="externalPdfUrl"
             target="_blank"
             rel="noopener noreferrer"
@@ -259,18 +268,52 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
         </button>
       </div>
 
-      <!-- Visor PDF nativo -->
+      <!-- Área principal -->
       <main class="relative flex-1 bg-slate-900">
+        <div v-if="!activeManual" class="flex h-full items-center justify-center p-6 text-sm text-slate-400">
+          Este set no tiene ningún manual PDF asociado.
+        </div>
+
+        <!-- Vista adaptada a móviles (los navegadores móviles no renderizan PDFs dentro de iframes) -->
+        <div
+          v-else-if="isMobileDevice"
+          class="flex h-full flex-col items-center justify-center p-6 text-center"
+        >
+          <div class="w-full max-w-sm rounded-2xl border-2 border-slate-700 bg-slate-800/90 p-6 shadow-xl">
+            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-lego-yellow text-slate-950">
+              <BookOpen class="h-6 w-6" />
+            </div>
+
+            <h3 class="mt-4 text-base font-extrabold text-white">
+              {{ activeManual.label }}
+            </h3>
+            <p class="mt-1 text-xs font-semibold text-lego-yellow">
+              Marcador actual: Página {{ activePage }}
+            </p>
+            <p class="mt-3 text-xs text-slate-300 leading-relaxed">
+              Los navegadores móviles abren los manuales en su visor nativo a pantalla completa. Al terminar, vuelve aquí para guardar la página.
+            </p>
+
+            <a
+              :href="externalPdfUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-brick mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border-slate-950 bg-lego-blue px-4 py-3 text-sm font-extrabold text-white hover:bg-blue-600"
+            >
+              <ExternalLink class="h-4 w-4" />
+              <span>Abrir PDF (Pág. {{ activePage }})</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Visor integrado para escritorio -->
         <iframe
-          v-if="iframeSrc"
+          v-else
           :key="iframeSrc"
           :src="iframeSrc"
           class="h-full w-full border-0 bg-white"
           title="Visor de instrucciones LEGO"
         />
-        <div v-else class="flex h-full items-center justify-center text-sm text-slate-400">
-          Este set no tiene ningún manual PDF asociado.
-        </div>
       </main>
     </div>
   </Teleport>
